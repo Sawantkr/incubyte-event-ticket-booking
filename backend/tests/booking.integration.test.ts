@@ -64,6 +64,36 @@ afterAll(async () => {
 });
 
 
+  it('registers and logs in an attendee without accepting a client-supplied admin role', async () => {
+    const registration = await request(app).post('/api/auth/register').send({
+      name: 'New Attendee', email: 'new.attendee@example.com', password: 'strong-password-123', role: 'ADMIN',
+    });
+    expect(registration.status).toBe(201);
+    expect(registration.body.user.role).toBe(UserRole.USER);
+    expect(registration.body.user.passwordHash).toBeUndefined();
+
+    const login = await request(app).post('/api/auth/login').send({ email: 'NEW.ATTENDEE@example.com', password: 'strong-password-123' });
+    expect(login.status).toBe(200);
+    expect(login.body.token).toEqual(expect.any(String));
+  });
+
+  it('allows admins to add seats but rejects attendees', async () => {
+    const event = await createEvent({ seatsAvailable: 4 });
+    const forbidden = await request(app).post(`/api/events/${event.id}/add-seats`).set('Authorization', `Bearer ${attendeeToken}`).send({ seats: 3 });
+    expect(forbidden.status).toBe(403);
+    const allowed = await request(app).post(`/api/events/${event.id}/add-seats`).set('Authorization', `Bearer ${adminToken}`).send({ seats: 3 });
+    expect(allowed.status).toBe(200);
+    expect(allowed.body.event.seatsAvailable).toBe(7);
+  });
+
+  it('does not let an admin reduce available seats below confirmed bookings', async () => {
+    const event = await createEvent({ seatsAvailable: 5 });
+    await prisma.booking.create({ data: { userId: attendeeId, eventId: event.id, tickets: 3, totalPrice: new Prisma.Decimal(375) } });
+    const response = await request(app).put(`/api/events/${event.id}`).set('Authorization', `Bearer ${adminToken}`).send({ seatsAvailable: 2 });
+    expect(response.status).toBe(409);
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable).toBe(5);
+  });
+
   it('prevents a normal attendee from creating an event', async () => {
     const response = await request(app).post('/api/events').set('Authorization', `Bearer ${attendeeToken}`).send({});
     expect(response.status).toBe(403);
