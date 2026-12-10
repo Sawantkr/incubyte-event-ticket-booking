@@ -16,6 +16,7 @@
     "db:generate": "npm run db:generate -w event-booking-backend",
     "db:migrate": "npm run db:migrate -w event-booking-backend",
     "db:seed": "npm run db:seed -w event-booking-backend",
-    "db:deploy": "npm run db:deploy -w event-booking-backend"
+    "db:deploy": "npm run db:deploy -w event-booking-backend",
+    "db:deploy:test": "npm run db:deploy:test -w event-booking-backend"
   }
 }

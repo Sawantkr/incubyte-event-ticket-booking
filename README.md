@@ -152,7 +152,7 @@ Run coverage:
 npm run test:coverage
 ```
 
-The API integration suite runs only when `DATABASE_URL_TEST` is configured. It clears and recreates rows in that dedicated test database before each test; it never intentionally uses `DATABASE_URL` when `DATABASE_URL_TEST` is absent. The included Docker Compose setup creates `event_booking_test` on the first database initialization. Apply the same Prisma migration to the test database before running the integration suite by temporarily setting `DATABASE_URL` to the value of `DATABASE_URL_TEST` and running `npm run db:deploy`.
+The API integration suite runs only when `DATABASE_URL_TEST` is configured. It clears and recreates rows in that dedicated test database before each test; it never intentionally uses `DATABASE_URL` when `DATABASE_URL_TEST` is absent. The included Docker Compose setup creates `event_booking_test` on the first database initialization. Apply the same Prisma migration to the test database before running the integration suite with `npm run db:deploy:test`.
 
 The first TDD slice covers ticket quantity validation, seat availability, past-event booking prevention, booking total calculation, and cancellation eligibility. See [TEST_REPORT.md](./TEST_REPORT.md) for the current verified checkpoint. It must be regenerated from the final local run before submission; do not treat a smoke test as the complete Jest report.
 
