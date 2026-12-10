@@ -53,3 +53,23 @@ describe('event booking business rules', () => {
     });
   });
 });
+
+describe('event rule edge cases', () => {
+  it('rejects a booking at the exact event start time', () => {
+    const startsAt = new Date('2027-01-01T10:00:00.000Z');
+    expect(() => canBookEvent(startsAt, startsAt)).toThrow('Past events cannot be booked');
+  });
+
+  it('rejects a negative ticket price', () => {
+    expect(() => calculateBookingTotal(-1, 2)).toThrow('Ticket price must be a non-negative number');
+  });
+
+  it('rejects a non-finite ticket price', () => {
+    expect(() => calculateBookingTotal(Number.NaN, 2)).toThrow('Ticket price must be a non-negative number');
+  });
+
+  it('rejects cancellation at the exact event start time', () => {
+    const startsAt = new Date('2027-01-01T10:00:00.000Z');
+    expect(() => canCancelBooking(startsAt, startsAt, 'CONFIRMED')).toThrow('Bookings can only be cancelled before the event starts');
+  });
+});

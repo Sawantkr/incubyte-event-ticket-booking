@@ -77,10 +77,10 @@ The example database URL is configured for the included Docker Compose database.
 
 ```bash
 npm run db:generate
-npm run db:migrate
+npm run db:deploy
 ```
 
-When prompted for a migration name, use `init` for the first migration.
+The repository includes a versioned initial migration. Use `npm run db:migrate` only when creating a new development migration after changing the Prisma schema.
 
 ### 5. Create the first admin account
 
@@ -152,7 +152,7 @@ Run coverage:
 npm run test:coverage
 ```
 
-The first TDD slice covers ticket quantity validation, seat availability, past-event booking prevention, booking total calculation, and cancellation eligibility. The test report must be regenerated from the final local run before submission; do not treat a smoke test as the complete Jest report.
+The first TDD slice covers ticket quantity validation, seat availability, past-event booking prevention, booking total calculation, and cancellation eligibility. See [TEST_REPORT.md](./TEST_REPORT.md) for the current verified checkpoint. It must be regenerated from the final local run before submission; do not treat a smoke test as the complete Jest report.
 
 ## Git workflow
 

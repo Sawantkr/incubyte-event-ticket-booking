@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, Clapperboard, Clock3, Compass, LoaderCircle, LogOut, MapPin, Plus, Search, Ticket, UserRound, X } from 'lucide-react';
 
 type User = { id: string; name: string; email: string; role: 'USER' | 'ADMIN' };
@@ -7,14 +7,10 @@ type Booking = { id: string; tickets: number; totalPrice: string | number; statu
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
 
 async function request<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init.headers,
-    },
-  });
+  const headers = new Headers(init.headers);
+  headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.message ?? 'Something went wrong. Please try again.');
   return payload as T;
@@ -253,7 +249,7 @@ export default function App() {
 
       <footer className="border-t border-white/10"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-5 py-7 text-xs text-white/35 sm:flex-row lg:px-8"><span>© {new Date().getFullYear()} Gather. Make memories, not plans.</span><span>Thoughtfully made for the moments that matter.</span></div></footer>
 
-      {authOpen && <Modal onClose={() => { if (token) setAuthOpen(false); }}><div className="mb-6"><div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-lime text-ink"><UserRound size={21} /></div><h2 className="text-2xl font-black">{authMode === 'login' ? 'Welcome back.' : 'Join the good times.'}</h2><p className="mt-1 text-sm text-white/45">{authMode === 'login' ? 'Sign in to book your next experience.' : 'Create an account and find your next moment.'}</p></div>
+      {authOpen && <Modal onClose={() => { setAuthOpen(false); }}><div className="mb-6"><div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-lime text-ink"><UserRound size={21} /></div><h2 className="text-2xl font-black">{authMode === 'login' ? 'Welcome back.' : 'Join the good times.'}</h2><p className="mt-1 text-sm text-white/45">{authMode === 'login' ? 'Sign in to book your next experience.' : 'Create an account and find your next moment.'}</p></div>
         <form onSubmit={submitAuth} className="space-y-4">{authMode === 'register' && <Field name="name" label="Full name" placeholder="Your name" required />}<Field name="email" label="Email address" type="email" placeholder="you@example.com" required /><Field name="password" label="Password" type="password" placeholder="At least 8 characters" minLength={8} required />{error && <Alert message={error} onClose={() => setError('')} />}<button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime py-3 text-sm font-extrabold text-ink hover:bg-white">{loading ? <LoaderCircle className="animate-spin" size={17} /> : authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowRight size={16} /></button></form>
         <p className="mt-5 text-center text-sm text-white/45">{authMode === 'login' ? 'New to Gather?' : 'Already have an account?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setError(''); }} className="font-bold text-lime hover:text-white">{authMode === 'login' ? 'Create account' : 'Sign in'}</button></p>
       </Modal>}
@@ -284,7 +280,7 @@ function Field({ name, label, type = 'text', placeholder, required, min, max, st
   return <label className="block text-xs font-semibold text-white/55">{label}<input className="field mt-2" name={name} type={type} placeholder={placeholder} required={required} min={min} max={max} step={step} defaultValue={defaultValue} minLength={minLength} /></label>;
 }
 
-function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+function Modal({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><div className="relative my-auto w-full max-w-md rounded-3xl border border-white/10 bg-panel p-7 shadow-2xl"><button onClick={onClose} className="absolute right-5 top-5 rounded-full p-1.5 text-white/40 hover:bg-white/10 hover:text-white"><X size={18} /></button>{children}</div></div>;
 }
 

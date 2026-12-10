@@ -7,6 +7,16 @@ import { HttpError } from '../utils/http-error';
 import { canBookEvent, calculateBookingTotal, validateTicketCount } from '../domain/event-rules';
 
 const router = Router();
+const searchSchema = z.object({
+  name: z.string().optional(),
+  venue: z.string().optional(),
+  category: z.string().optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  minPrice: z.coerce.number().finite().min(0).optional(),
+  maxPrice: z.coerce.number().finite().min(0).optional(),
+}).refine((filters) => !filters.from || !filters.to || filters.from <= filters.to, { message: 'The start of the date range must be before its end' })
+  .refine((filters) => filters.minPrice === undefined || filters.maxPrice === undefined || filters.minPrice <= filters.maxPrice, { message: 'Minimum price cannot exceed maximum price' });
 const eventSchema = z.object({
   eventCode: z.string().trim().min(2).max(30).transform((value) => value.toUpperCase()),
   name: z.string().trim().min(2).max(120),
@@ -19,20 +29,20 @@ const eventSchema = z.object({
 
 router.get('/search', async (req, res, next) => {
   try {
-    const { name, venue, category, from, to, minPrice, maxPrice } = req.query;
+    const { name, venue, category, from, to, minPrice, maxPrice } = searchSchema.parse(req.query);
     const startsAt: Prisma.DateTimeFilter = {};
-    if (from) startsAt.gte = new Date(String(from));
-    if (to) startsAt.lte = new Date(String(to));
+    if (from) startsAt.gte = from;
+    if (to) startsAt.lte = to;
     const price: Prisma.DecimalFilter = {};
-    if (minPrice !== undefined) price.gte = new Prisma.Decimal(String(minPrice));
-    if (maxPrice !== undefined) price.lte = new Prisma.Decimal(String(maxPrice));
+    if (minPrice !== undefined) price.gte = new Prisma.Decimal(minPrice);
+    if (maxPrice !== undefined) price.lte = new Prisma.Decimal(maxPrice);
 
     const events = await prisma.event.findMany({
       where: {
         startsAt: Object.keys(startsAt).length ? startsAt : { gt: new Date() },
-        ...(name ? { name: { contains: String(name), mode: 'insensitive' } } : {}),
-        ...(venue ? { venue: { contains: String(venue), mode: 'insensitive' } } : {}),
-        ...(category ? { category: { equals: String(category), mode: 'insensitive' } } : {}),
+        ...(name ? { name: { contains: name, mode: 'insensitive' } } : {}),
+        ...(venue ? { venue: { contains: venue, mode: 'insensitive' } } : {}),
+        ...(category ? { category: { equals: category, mode: 'insensitive' } } : {}),
         ...(Object.keys(price).length ? { ticketPrice: price } : {}),
       },
       orderBy: { startsAt: 'asc' },

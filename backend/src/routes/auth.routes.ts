@@ -19,7 +19,7 @@ const loginSchema = z.object({
 function createToken(user: { id: string; role: string }) {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error('JWT_SECRET is not configured');
-  return jwt.sign({ role: user.role }, secret, { subject: user.id, expiresIn: process.env.JWT_EXPIRES_IN ?? '1d' });
+  return jwt.sign({ role: user.role }, secret, { subject: user.id, expiresIn: (process.env.JWT_EXPIRES_IN ?? '1d') as jwt.SignOptions['expiresIn'] });
 }
 
 router.post('/register', async (req, res, next) => {
