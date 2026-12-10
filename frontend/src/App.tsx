@@ -31,6 +31,11 @@ export default function App() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [page, setPage] = useState<'discover' | 'bookings' | 'admin'>('discover');
   const [search, setSearch] = useState('');
+  const [venueFilter, setVenueFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [category, setCategory] = useState('All events');
   const [authOpen, setAuthOpen] = useState(!token);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -44,12 +49,17 @@ export default function App() {
   const loadEvents = useCallback(async () => {
     const query = new URLSearchParams();
     if (search.trim()) query.set('name', search.trim());
+    if (venueFilter.trim()) query.set('venue', venueFilter.trim());
     if (category !== 'All events') query.set('category', category);
+    if (fromDate) query.set('from', new Date(`${fromDate}T00:00:00`).toISOString());
+    if (toDate) query.set('to', new Date(`${toDate}T23:59:59.999`).toISOString());
+    if (minPrice) query.set('minPrice', minPrice);
+    if (maxPrice) query.set('maxPrice', maxPrice);
     const queryString = query.toString();
     const suffix = queryString ? `/search?${queryString}` : '';
     const data = await request<{ events: EventItem[] }>(`/events${suffix}`, token || undefined);
     setEvents(data.events);
-  }, [search, category, token]);
+  }, [search, venueFilter, category, fromDate, toDate, minPrice, maxPrice, token]);
 
   const loadBookings = useCallback(async () => {
     if (!token) return;
@@ -212,8 +222,15 @@ export default function App() {
               <div><p className="text-xs font-bold uppercase tracking-[.2em] text-lime">The good stuff</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Explore events</h2></div>
               <span className="text-sm text-white/40">{visibleEvents.length} upcoming {visibleEvents.length === 1 ? 'event' : 'events'}</span>
             </div>
-            <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+            <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
               {categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${category === item ? 'bg-lime text-ink' : 'border border-white/10 bg-white/[.03] text-white/55 hover:border-white/30 hover:text-white'}`}>{item}</button>)}
+            </div>
+            <div className="mb-6 grid gap-3 rounded-2xl border border-white/10 bg-white/[.025] p-4 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="text-[11px] font-semibold text-white/45">Venue<input value={venueFilter} onChange={(e) => setVenueFilter(e.target.value)} placeholder="Search venue" className="field mt-1.5 py-2.5" /></label>
+              <label className="text-[11px] font-semibold text-white/45">From date<input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="field mt-1.5 py-2.5" /></label>
+              <label className="text-[11px] font-semibold text-white/45">To date<input type="date" min={fromDate || undefined} value={toDate} onChange={(e) => setToDate(e.target.value)} className="field mt-1.5 py-2.5" /></label>
+              <label className="text-[11px] font-semibold text-white/45">Min price (₹)<input type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Any" className="field mt-1.5 py-2.5" /></label>
+              <label className="text-[11px] font-semibold text-white/45">Max price (₹)<input type="number" min={minPrice || '0'} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Any" className="field mt-1.5 py-2.5" /></label>
             </div>
             {error && <Alert message={error} onClose={() => setError('')} />}
             {loading && <div className="flex items-center gap-2 py-10 text-sm text-white/50"><LoaderCircle className="animate-spin" size={18} /> Loading events...</div>}
