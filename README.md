@@ -22,7 +22,7 @@ A full-stack single-page application for discovering events, booking tickets, an
 - Atomic seat decrement during booking to protect inventory under concurrent requests.
 - Booking total snapshots the ticket price at booking time.
 - Domain rules are isolated from HTTP and database concerns.
-- Jest test suite for business rules, with API/integration coverage to be expanded as the implementation is verified.
+- Jest test suite for business rules, API health, and PostgreSQL-backed booking and cancellation integration scenarios.
 
 ## Technology
 
@@ -71,7 +71,7 @@ cp backend/.env.example backend/.env
 Copy-Item backend/.env.example backend/.env
 ```
 
-The example database URL is configured for the included Docker Compose database. If you use another PostgreSQL instance, update `DATABASE_URL` accordingly.
+The example database URLs are configured for the included Docker Compose databases. `DATABASE_URL` is the normal development database; `DATABASE_URL_TEST` is a separate database used only by destructive integration-test setup/cleanup. Never point `DATABASE_URL_TEST` at a database containing personal or production data. If you use another PostgreSQL instance, update both URLs accordingly.
 
 ### 4. Generate Prisma Client and migrate the database
 
@@ -151,6 +151,8 @@ Run coverage:
 ```bash
 npm run test:coverage
 ```
+
+The API integration suite runs only when `DATABASE_URL_TEST` is configured. It clears and recreates rows in that dedicated test database before each test; it never intentionally uses `DATABASE_URL` when `DATABASE_URL_TEST` is absent. The included Docker Compose setup creates `event_booking_test` on the first database initialization. Apply the same Prisma migration to the test database before running the integration suite by temporarily setting `DATABASE_URL` to the value of `DATABASE_URL_TEST` and running `npm run db:deploy`.
 
 The first TDD slice covers ticket quantity validation, seat availability, past-event booking prevention, booking total calculation, and cancellation eligibility. See [TEST_REPORT.md](./TEST_REPORT.md) for the current verified checkpoint. It must be regenerated from the final local run before submission; do not treat a smoke test as the complete Jest report.
 

@@ -25,6 +25,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/event_booking_test?schema=public
+      DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/event_booking_test?schema=public
       JWT_SECRET: ci-only-secret-change-me
       PORT: 4000
       CLIENT_ORIGIN: http://localhost:5173
