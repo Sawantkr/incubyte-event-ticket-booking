@@ -99,6 +99,18 @@ afterAll(async () => {
     expect(updated.seatsAvailable).toBe(3);
   });
 
+  it('prevents concurrent bookings from overselling the remaining seats', async () => {
+    const event = await createEvent({ seatsAvailable: 3 });
+    const responses = await Promise.all([
+      request(app).post(`/api/events/${event.id}/book`).set('Authorization', `Bearer ${attendeeToken}`).send({ tickets: 2 }),
+      request(app).post(`/api/events/${event.id}/book`).set('Authorization', `Bearer ${secondAttendeeToken}`).send({ tickets: 2 }),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    expect(updated.seatsAvailable).toBe(1);
+    expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(1);
+  });
+
   it('does not allow booking an event that has already started', async () => {
     const event = await createEvent({ startsAt: new Date(Date.now() - 60_000), seatsAvailable: 5 });
     const response = await request(app).post(`/api/events/${event.id}/book`).set('Authorization', `Bearer ${attendeeToken}`).send({ tickets: 1 });
