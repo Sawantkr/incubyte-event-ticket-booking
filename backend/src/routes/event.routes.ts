@@ -107,22 +107,26 @@ router.post('/:id/add-seats', authenticate, requireAdmin, async (req, res, next)
 router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const input = eventSchema.partial().refine((value) => Object.keys(value).length > 0, { message: 'Provide at least one event field to update' }).parse(req.body);
-    const existing = await prisma.event.findUnique({ where: { id: req.params.id } });
-    if (!existing) throw new HttpError(404, 'Event not found');
-    if (input.startsAt && input.startsAt <= new Date()) throw new HttpError(400, 'Event date must be in the future');
-    if (input.seatsAvailable !== undefined) {
-      const confirmed = await prisma.booking.aggregate({
-        where: { eventId: req.params.id, status: 'CONFIRMED' },
-        _sum: { tickets: true },
-      });
-      const alreadyReserved = confirmed._sum.tickets ?? 0;
-      if (input.seatsAvailable < alreadyReserved) {
-        throw new HttpError(409, `Available seats cannot be lower than ${alreadyReserved} confirmed tickets`);
+    const event = await prisma.$transaction(async (tx) => {
+      // Serialize inventory edits with booking transactions on the same event row.
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${req.params.id} FOR UPDATE`;
+      const existing = await tx.event.findUnique({ where: { id: req.params.id } });
+      if (!existing) throw new HttpError(404, 'Event not found');
+      if (input.startsAt && input.startsAt <= new Date()) throw new HttpError(400, 'Event date must be in the future');
+      if (input.seatsAvailable !== undefined) {
+        const confirmed = await tx.booking.aggregate({
+          where: { eventId: req.params.id, status: 'CONFIRMED' },
+          _sum: { tickets: true },
+        });
+        const alreadyReserved = confirmed._sum.tickets ?? 0;
+        if (input.seatsAvailable < alreadyReserved) {
+          throw new HttpError(409, `Available seats cannot be lower than ${alreadyReserved} confirmed tickets`);
+        }
       }
-    }
-    const event = await prisma.event.update({
-      where: { id: req.params.id },
-      data: { ...input, ...(input.ticketPrice !== undefined ? { ticketPrice: new Prisma.Decimal(input.ticketPrice) } : {}) },
+      return tx.event.update({
+        where: { id: req.params.id },
+        data: { ...input, ...(input.ticketPrice !== undefined ? { ticketPrice: new Prisma.Decimal(input.ticketPrice) } : {}) },
+      });
     });
     return res.json({ event });
   } catch (error) {
