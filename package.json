@@ -1,0 +1,17 @@
+{
+  "name": "incubyte-event-ticket-booking",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["backend", "frontend"],
+  "scripts": {
+    "dev:backend": "npm run dev -w event-booking-backend",
+    "dev:frontend": "npm run dev -w event-booking-frontend",
+    "build:backend": "npm run build -w event-booking-backend",
+    "build:frontend": "npm run build -w event-booking-frontend",
+    "test": "npm test -w event-booking-backend",
+    "test:coverage": "npm run test:coverage -w event-booking-backend",
+    "db:generate": "npm run db:generate -w event-booking-backend",
+    "db:migrate": "npm run db:migrate -w event-booking-backend",
+    "db:seed": "npm run db:seed -w event-booking-backend"
+  }
+}
