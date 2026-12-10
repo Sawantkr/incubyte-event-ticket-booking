@@ -187,6 +187,11 @@ export default function App() {
             </> : <button onClick={() => { setAuthMode('login'); setAuthOpen(true); }} className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-white">Sign in <ArrowRight className="ml-1 inline" size={15} /></button>}
           </div>
         </div>
+        <nav className="flex items-center justify-center gap-7 border-t border-white/10 px-4 py-3 text-xs font-semibold text-white/55 md:hidden">
+          <button onClick={() => setPage('discover')} className={page === 'discover' ? 'text-lime' : 'hover:text-white'}>Discover</button>
+          <button onClick={() => { if (!token) setAuthOpen(true); else setPage('bookings'); }} className={page === 'bookings' ? 'text-lime' : 'hover:text-white'}>My bookings</button>
+          {isAdmin && <button onClick={() => setPage('admin')} className={page === 'admin' ? 'text-lime' : 'hover:text-white'}>Manage events</button>}
+        </nav>
       </header>
 
       <main className="mx-auto max-w-7xl px-5 pb-20 pt-8 lg:px-8">
