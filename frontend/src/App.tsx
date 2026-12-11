@@ -132,17 +132,39 @@ export default function App() {
     finally { setLoading(false); }
   }
 
-  async function createEvent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(''); setLoading(true);
-    const form = new FormData(event.currentTarget);
+   async function createEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const formElement = event.currentTarget;
+
+    setError('');
+    setLoading(true);
+
+    const form = new FormData(formElement);
     const body = Object.fromEntries(form.entries());
+
     body.ticketPrice = Number(body.ticketPrice) as unknown as FormDataEntryValue;
     body.seatsAvailable = Number(body.seatsAvailable) as unknown as FormDataEntryValue;
+
     try {
-      await request('/events', token, { method: 'POST', body: JSON.stringify({ ...body, ticketPrice: Number(body.ticketPrice), seatsAvailable: Number(body.seatsAvailable), startsAt: new Date(String(body.startsAt)).toISOString() }) });
-      event.currentTarget.reset(); setNotice('Event published successfully.'); await loadEvents();
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
+      await request('/events', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          ...body,
+          ticketPrice: Number(body.ticketPrice),
+          seatsAvailable: Number(body.seatsAvailable),
+          startsAt: new Date(String(body.startsAt)).toISOString(),
+        }),
+      });
+
+      formElement.reset();
+      setNotice('Event published successfully.');
+      await loadEvents();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function updateEvent(event: FormEvent<HTMLFormElement>) {

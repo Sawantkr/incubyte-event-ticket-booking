@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../config/database';
 import { authenticate, AuthenticatedRequest, requireAdmin } from '../middleware/auth';
 import { HttpError } from '../utils/http-error';
-import { canBookEvent, calculateBookingTotal, validateTicketCount } from '../domain/event-rules';
+import { canBookEvent, calculateBookingTotal } from '../domain/event-rules';
 
 const router = Router();
 const searchSchema = z.object({
@@ -73,25 +73,49 @@ router.post('/', authenticate, requireAdmin, async (req: AuthenticatedRequest, r
 router.post('/:id/book', authenticate, async (req: AuthenticatedRequest, res, next) => {
   try {
     const { tickets } = z.object({ tickets: z.number().int().min(1) }).parse(req.body);
-    const eventId = req.params.id;
+    const eventId = z.string().min(1).parse(req.params.id);
+
+    // Validate the request before attempting the transaction.
+    const event = await prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new HttpError(404, 'Event not found');
+
+    canBookEvent(event.startsAt);
+
+    if (tickets > event.seatsAvailable) {
+      throw new HttpError(400, 'Not enough seats available');
+    }
+
     const booking = await prisma.$transaction(async (tx) => {
-      const event = await tx.event.findUnique({ where: { id: eventId } });
-      if (!event) throw new HttpError(404, 'Event not found');
-      canBookEvent(event.startsAt);
-      validateTicketCount(tickets, event.seatsAvailable);
       const inventoryUpdate = await tx.event.updateMany({
-        where: { id: eventId, seatsAvailable: { gte: tickets }, startsAt: { gt: new Date() } },
+        where: {
+          id: eventId,
+          seatsAvailable: { gte: tickets },
+          startsAt: { gt: new Date() },
+        },
         data: { seatsAvailable: { decrement: tickets } },
       });
-      if (inventoryUpdate.count !== 1) throw new HttpError(409, 'Not enough seats available');
+
+      if (inventoryUpdate.count !== 1) {
+        throw new HttpError(409, 'Not enough seats available');
+      }
+
       const totalPrice = calculateBookingTotal(Number(event.ticketPrice), tickets);
+
       return tx.booking.create({
-        data: { userId: req.user!.id, eventId, tickets, totalPrice: new Prisma.Decimal(totalPrice) },
+        data: {
+          userId: req.user!.id,
+          eventId,
+          tickets,
+          totalPrice: new Prisma.Decimal(totalPrice),
+        },
         include: { event: true },
       });
     });
+
     return res.status(201).json({ booking });
-  } catch (error) { return next(error); }
+  } catch (error) {
+    return next(error);
+  }
 });
 
 router.post('/:id/add-seats', authenticate, requireAdmin, async (req, res, next) => {

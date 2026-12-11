@@ -3,6 +3,7 @@ import { prisma } from '../config/database';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import { HttpError } from '../utils/http-error';
 import { canCancelBooking } from '../domain/event-rules';
+import { z } from 'zod';
 
 const router = Router();
 router.use(authenticate);
@@ -20,8 +21,9 @@ router.get('/bookings/me', async (req: AuthenticatedRequest, res, next) => {
 
 router.post('/bookings/:id/cancel', async (req: AuthenticatedRequest, res, next) => {
   try {
+    const bookingId = z.string().min(1).parse(req.params.id);
     const booking = await prisma.$transaction(async (tx) => {
-      const current = await tx.booking.findUnique({ where: { id: req.params.id }, include: { event: true } });
+      const current = await tx.booking.findUnique({ where: { id: bookingId }, include: { event: true } });
       if (!current) throw new HttpError(404, 'Booking not found');
       if (current.userId !== req.user!.id) throw new HttpError(403, 'You can only cancel your own bookings');
       canCancelBooking(current.event.startsAt, new Date(), current.status);
